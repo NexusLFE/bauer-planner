@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bauer Modular Stack & Drawer Blueprint Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bauer: {
+              400: '#f87171',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+
+    .cad-grid {
+      background-color: #111318;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    .tool-box {
+      touch-action: none;
+      user-select: none;
+      transition: box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .tool-box.selected {
+      box-shadow: 0 0 0 2px #ffffff, 0 8px 20px -4px rgba(0, 0, 0, 0.7);
+      z-index: 30;
+    }
+    .tool-box.warning {
+      box-shadow: 0 0 0 2px #f59e0b, 0 0 12px rgba(245, 158, 11, 0.45);
+    }
+    .tool-box.too-tall {
+      border: 2px dashed #ef4444 !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5), 0 0 14px rgba(239, 68, 68, 0.45);
+    }
+    .tool-box.selected.too-tall {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #ef4444, 0 8px 20px -4px rgba(0, 0, 0, 0.7);
+    }
+    .tool-box.selected.warning:not(.too-tall) {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #f59e0b, 0 8px 20px -4px rgba(0, 0, 0, 0.7);
+    }
+
+    .resize-handle {
+      width: 14px;
+      height: 14px;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 2px;
+    }
+    .resize-handle::after {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid rgba(255, 255, 255, 0.85);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 1px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="bg-zinc-900/95 border-b border-zinc-800 px-4 py-3 sticky top-0 z-40 backdrop-blur">
+    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-bauer-600 flex items-center justify-center shadow-lg shadow-bauer-600/25 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h14a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zM9 7h6M9 16.5h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-zinc-100 leading-tight">
+            Bauer Modular <span class="text-bauer-500">Stack &amp; Drawer Planner</span>
+          </h1>
+          <p class="text-[11px] font-mono text-zinc-400">2D CAD + Z-Clearance &bull; 160 lb / 41" Stack Tracker</p>
+        </div>
+      </div>
+
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-add-module" class="px-3 py-1.5 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-sm shadow-bauer-600/30">
+          <span class="text-sm leading-none">+</span> Add Module / Box
+        </button>
+
+        <!-- Snap Selector -->
+        <div class="flex items-center bg-zinc-950 border border-zinc-800 rounded-lg p-1 text-xs font-mono">
+          <span class="px-2 text-zinc-400 hidden sm:inline">SNAP:</span>
+          <button data-snap="0.25" class="snap-btn px-2 py-1 rounded-md transition">0.25"</button>
+          <button data-snap="0.5" class="snap-btn px-2 py-1 rounded-md transition">0.5"</button>
+          <button data-snap="0" class="snap-btn px-2 py-1 rounded-md transition">Off</button>
+        </div>
+
+        <button id="btn-edit-json" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          JSON
+        </button>
+
+        <button id="btn-save-json" title="Download layout as .json file" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Save JSON
+        </button>
+
+        <button id="btn-load-json" title="Load layout from a .json file" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Load JSON
+        </button>
+        <input id="input-load-json" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btn-copy-link" title="Encode layout into URL and copy shareable link" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          Copy Link
+        </button>
+
+        <button id="btn-export-svg" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-bauer-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export SVG
+        </button>
+
+        <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-red-950/60 border border-zinc-800 hover:border-red-800/70 text-xs font-medium text-zinc-400 hover:text-red-300 transition">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN 3-COLUMN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT SIDEBAR: STACK SUMMARY & SIDE-VIEW VISUALIZER (3 cols on xl) -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4 order-2 lg:order-1">
+
+      <!-- Stack Limits Card -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-zinc-100">Bauer Stack Summary</h2>
+          <span id="stack-module-count" class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-400"></span>
+        </div>
+
+        <!-- Stack Height Bar -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-zinc-400">Total Stack Height</span>
+            <span id="stack-height-val" class="font-mono font-semibold text-zinc-100"></span>
+          </div>
+          <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+            <div id="stack-height-bar" class="h-full bg-emerald-500 transition-all duration-200"></div>
+          </div>
+          <div id="stack-height-note" class="text-[10px] font-mono text-zinc-500 mt-1">Handle max: 41.0" &bull; Top-heavy: 50.0"+</div>
+        </div>
+
+        <!-- Stack Weight Bar -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-zinc-400">Total Weight (Boxes + Tools)</span>
+            <span id="stack-weight-val" class="font-mono font-semibold text-zinc-100"></span>
+          </div>
+          <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+            <div id="stack-weight-bar" class="h-full bg-emerald-500 transition-all duration-200"></div>
+          </div>
+          <div id="stack-weight-note" class="text-[10px] font-mono text-zinc-500 mt-1">Bauer Rolling Base limit: 160 lb</div>
+        </div>
+
+        <!-- Side-View Visualizer -->
+        <div class="pt-2 border-t border-zinc-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Side-View Visualizer</span>
+            <span class="text-[10px] font-mono text-zinc-500">Top &uarr; Bottom &darr;</span>
+          </div>
+          <div id="side-view-stage" class="relative bg-zinc-950 border border-zinc-800 rounded-lg p-3 min-h-[210px] flex flex-col justify-end items-center overflow-hidden">
+            <!-- 41" Handle Reference Line -->
+            <div id="handle-ref-line" class="absolute left-0 right-0 border-t border-dashed border-amber-400/70 pointer-events-none z-20 flex justify-end pr-1.5">
+              <span class="text-[9px] font-mono text-amber-400 bg-zinc-950/90 px-1 -mt-2">41" Handle</span>
+            </div>
+            <!-- Modules Stack Container -->
+            <div id="side-view-modules" class="w-full max-w-[200px] flex flex-col gap-1 z-10"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module & Drawer List (Reorder / Duplicate / Delete) -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-zinc-100">Modules &amp; Drawers</h2>
+          <button id="btn-sidebar-add-module" class="text-xs font-medium text-bauer-400 hover:text-bauer-300 transition">+ Add Box</button>
+        </div>
+        <div id="module-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+      </div>
+
+    </aside>
+
+    <!-- CENTER: BLUEPRINT CANVAS (8 cols on lg, 6 cols on xl) -->
+    <section class="lg:col-span-8 xl:col-span-6 flex flex-col gap-3 min-w-0 order-1 lg:order-2">
+
+      <!-- Active Drawer Stats Bar -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div>
+            <div id="stat-module-label" class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold"></div>
+            <div class="flex items-center gap-2">
+              <span id="stat-name" class="text-sm font-semibold text-zinc-100"></span>
+              <button id="btn-edit-drawer" class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition">
+                Edit Size
+              </button>
+            </div>
+          </div>
+
+          <div class="h-7 w-px bg-zinc-800 hidden sm:block"></div>
+
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Interior (W &times; D &times; H)</div>
+            <div id="stat-dims" class="text-xs sm:text-sm font-mono font-semibold text-zinc-200"></div>
+          </div>
+
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Area / Tools</div>
+            <div id="stat-area" class="text-xs sm:text-sm font-mono font-semibold text-zinc-200"></div>
+          </div>
+
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Drawer Weight</div>
+            <div id="stat-weight" class="text-xs sm:text-sm font-mono font-semibold text-zinc-200"></div>
+          </div>
+        </div>
+
+        <div id="stat-warning-badge" class="hidden px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-mono flex items-center gap-1.5">
+          <span>&#9888;</span>
+          <span id="stat-warning-text"></span>
+        </div>
+      </div>
+
+      <!-- Interactive Blueprint Canvas Container -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center overflow-hidden">
+        <div id="canvas-viewport" class="w-full flex items-center justify-center overflow-auto py-2">
+          <div id="blueprint-wrapper" class="relative select-none">
+            <div class="absolute top-0 left-0 w-7 h-7 bg-zinc-950 border-r border-b border-zinc-700 flex items-center justify-center text-[10px] font-mono text-zinc-400 rounded-tl-md">
+              IN
+            </div>
+            <div id="ruler-top" class="absolute top-0 left-7 h-7 bg-zinc-950 border-b border-zinc-700 overflow-hidden rounded-tr-md"></div>
+            <div id="ruler-left" class="absolute top-7 left-0 w-7 bg-zinc-950 border-r border-zinc-700 overflow-hidden rounded-bl-md"></div>
+            <div id="drawer-surface" class="absolute top-7 left-7 cad-grid border-2 border-bauer-600/80 rounded-br-md overflow-visible">
+              <div id="empty-hint" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center p-4">
+                <div class="text-zinc-500 font-mono text-xs sm:text-sm font-medium">EMPTY COMPARTMENT (0 TOOLS)</div>
+                <div class="text-zinc-600 text-xs mt-1">Add tools on the right panel to start building this drawer</div>
+              </div>
+              <div id="tools-layer" class="absolute inset-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts Footer -->
+        <div class="w-full mt-3 pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">Drag</kbd> Move</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">Corner</kbd> Resize</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">R</kbd> Rotate 90&deg;</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">Del</kbd> Remove</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">&larr;&uarr;&darr;&rarr;</kbd> Nudge</span>
+          </div>
+          <div id="scale-readout" class="text-zinc-400"></div>
+        </div>
+      </div>
+
+      <!-- Warnings Detail Panel (if any) -->
+      <div id="warnings-panel" class="hidden bg-red-950/30 border border-red-900/60 rounded-xl p-3 text-xs space-y-1">
+        <div class="font-semibold text-red-300 flex items-center gap-1.5">
+          <span>&#9888;</span> Active Drawer Clearance &amp; Fit Warnings
+        </div>
+        <ul id="warnings-list" class="list-disc list-inside text-red-200/80 font-mono text-[11px] space-y-0.5"></ul>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: ADD & INSPECT TOOLS (3 cols on xl) -->
+    <aside class="lg:col-span-12 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 order-3">
+
+      <!-- Add Tool Card -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <h2 class="text-sm font-bold text-zinc-100 flex items-center justify-between mb-3">
+          <span>Add Tool to Active Drawer</span>
+          <span class="text-[10px] font-mono font-normal px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">X &times; Y &times; Z</span>
+        </h2>
+
+        <form id="add-tool-form" class="space-y-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Tool Name</label>
+            <input id="add-name" type="text" required placeholder='e.g. 3/8" Electric Ratchet'
+              class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm text-zinc-100 placeholder-zinc-600" />
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Width X (in)</label>
+              <input id="add-w" type="number" step="0.1" min="0.5" value="4.0" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Depth Y (in)</label>
+              <input id="add-h" type="number" step="0.1" min="0.5" value="2.0" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Height Z (in)</label>
+              <input id="add-z" type="number" step="0.1" min="0.1" value="1.5" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Weight (lb)</label>
+              <input id="add-weight" type="number" step="0.1" min="0" value="1.0"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2 items-end">
+            <div class="col-span-9">
+              <label class="block text-xs text-zinc-400 mb-1">Category</label>
+              <select id="add-category"
+                class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm text-zinc-100">
+                <option value="Hand Tool" data-color="#3f3f46">Hand Tool (Slate)</option>
+                <option value="Socket/Ratchet" data-color="#1d4ed8">Socket / Ratchet (Blue)</option>
+                <option value="Wrench" data-color="#15803d">Wrench (Green)</option>
+                <option value="Power Tool" data-color="#b91c1c">Power Tool (Bauer Red)</option>
+                <option value="Organizer/Tray" data-color="#7e22ce">Organizer / Tray (Purple)</option>
+                <option value="Custom" data-color="#0f766e">Custom Color</option>
+              </select>
+            </div>
+            <div class="col-span-3">
+              <label class="block text-xs text-zinc-400 mb-1">Color</label>
+              <input id="add-color" type="color" value="#3f3f46"
+                class="w-full h-[38px] p-1 rounded-lg bg-zinc-950 border border-zinc-800 cursor-pointer" />
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-sm font-semibold text-white transition shadow-sm shadow-bauer-600/30">
+            + Place in Active Drawer
+          </button>
+        </form>
+      </div>
+
+      <!-- Selected Tool Inspector -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-zinc-100">Tool Inspector</h2>
+          <span id="inspector-status" class="text-[10px] font-mono text-zinc-500">NO SELECTION</span>
+        </div>
+
+        <div id="inspector-empty" class="text-xs text-zinc-500 py-4 text-center border border-dashed border-zinc-800 rounded-lg">
+          Click any tool on the blueprint to edit its X, Y, Z dimensions, weight, or move it to another drawer.
+        </div>
+
+        <div id="inspector-fields" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Name</label>
+            <input id="insp-name" type="text"
+              class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm text-zinc-100" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">X Pos</label>
+              <input id="insp-x" type="number" step="0.25"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Y Pos</label>
+              <input id="insp-y" type="number" step="0.25"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Height Z</label>
+              <input id="insp-z" type="number" step="0.1" min="0.1"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Width W</label>
+              <input id="insp-w" type="number" step="0.1" min="0.5"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Depth D</label>
+              <input id="insp-h" type="number" step="0.1" min="0.5"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Weight</label>
+              <input id="insp-weight" type="number" step="0.1" min="0"
+                class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-100" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2 items-end">
+            <div class="col-span-9">
+              <label class="block text-xs text-zinc-400 mb-1">Move to Drawer / Module</label>
+              <select id="insp-move"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs text-zinc-200"></select>
+            </div>
+            <div class="col-span-3">
+              <label class="block text-xs text-zinc-400 mb-1">Color</label>
+              <input id="insp-color" type="color"
+                class="w-full h-[32px] p-0.5 rounded-lg bg-zinc-950 border border-zinc-800 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button id="insp-rotate" type="button"
+              class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+              Rotate 90&deg;
+            </button>
+            <button id="insp-duplicate" type="button"
+              class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+              Duplicate
+            </button>
+            <button id="insp-delete" type="button"
+              class="py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-800/70 text-xs font-medium text-red-200 transition">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add Module / Box Preset Modal -->
+  <div id="modal-add-module" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-2xl w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-bold text-zinc-100">Add Bauer Module / Box to Stack</h3>
+          <p class="text-xs text-zinc-400">Click any Harbor Freight Bauer preset to stack it on top, or define a custom box.</p>
+        </div>
+        <button data-close="modal-add-module" class="text-zinc-400 hover:text-zinc-100 text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- Bauer Presets Grid -->
+      <div id="preset-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5"></div>
+
+      <!-- Custom Box Builder -->
+      <div class="border-t border-zinc-800 pt-4">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-300 mb-3">Custom Box / Drawer Module</h4>
+        <form id="custom-module-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Module Name</label>
+              <input id="cm-name" type="text" required placeholder="e.g. Custom 3-Drawer Box"
+                class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Drawers (1-4)</label>
+              <input id="cm-count" type="number" min="1" max="4" value="1" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Int. Width (in)</label>
+              <input id="cm-w" type="number" step="0.1" min="4" value="17.5" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Int. Depth (in)</label>
+              <input id="cm-d" type="number" step="0.1" min="4" value="11.0" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Int. Height Z (in)</label>
+              <input id="cm-h" type="number" step="0.1" min="1" value="3.5" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Ext. Height (in)</label>
+              <input id="cm-exth" type="number" step="0.25" min="2" value="8.0" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Empty Wt (lb)</label>
+              <input id="cm-emptywt" type="number" step="0.1" min="0" value="10.0" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Limit / Drawer (lb)</label>
+              <input id="cm-maxwt" type="number" step="1" min="1" value="25" required
+                class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-close="modal-add-module"
+              class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
+              Close
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-xs font-semibold text-white transition">
+              + Add Custom Module
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Drawer Dimensions Modal -->
+  <div id="modal-drawer" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-zinc-100">Edit Drawer / Compartment</h3>
+        <button data-close="modal-drawer" class="text-zinc-400 hover:text-zinc-100 text-xl leading-none">&times;</button>
+      </div>
+      <form id="drawer-form" class="space-y-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Drawer / Compartment Name</label>
+          <input id="df-name" type="text" required
+            class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm text-zinc-100" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Interior Width X (in)</label>
+            <input id="df-w" type="number" step="0.1" min="4" max="60" required
+              class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Interior Depth Y (in)</label>
+            <input id="df-d" type="number" step="0.1" min="4" max="40" required
+              class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Interior Height Z (in)</label>
+            <input id="df-h" type="number" step="0.05" min="0.5" max="30" required
+              class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Max Tool Weight (lb)</label>
+            <input id="df-wt" type="number" step="1" min="1" max="500" required
+              class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-sm font-mono text-zinc-100" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+          <button type="button" data-close="modal-drawer"
+            class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-xs font-semibold text-white transition">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit JSON Modal -->
+  <div id="modal-json" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-2xl w-full p-5 shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-100">Raw Stack &amp; Blueprint JSON</h3>
+          <p class="text-xs text-zinc-400">Edit directly, copy to back up, or paste a saved stack configuration.</p>
+        </div>
+        <button data-close="modal-json" class="text-zinc-400 hover:text-zinc-100 text-xl leading-none">&times;</button>
+      </div>
+      <textarea id="json-textarea" spellcheck="false"
+        class="flex-1 min-h-[320px] w-full p-3 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-bauer-500 focus:outline-none text-xs font-mono text-zinc-200 resize-none"></textarea>
+      <div id="json-error" class="hidden mt-2 text-xs font-mono text-red-400"></div>
+      <div class="flex items-center justify-between pt-3 mt-3 border-t border-zinc-800">
+        <button id="btn-copy-json" type="button"
+          class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+          Copy JSON
+        </button>
+        <div class="flex gap-2">
+          <button type="button" data-close="modal-json"
+            class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
+            Cancel
+          </button>
+          <button id="btn-apply-json" type="button"
+            class="px-4 py-2 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-xs font-semibold text-white transition">
+            Apply JSON
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export SVG Modal -->
+  <div id="modal-svg" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-zinc-100">Export Scale-Accurate SVG</h3>
+        <button data-close="modal-svg" class="text-zinc-400 hover:text-zinc-100 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-4">
+        Generates a vector blueprint at <span class="font-mono text-zinc-200">10 units = 1 inch</span> with X/Y/Z clearance labels, ready for 1:1 printing or Kaizen foam cutting.
+      </p>
+      <div class="space-y-2.5">
+        <button id="btn-dl-svg-active" type="button"
+          class="w-full py-2.5 px-4 rounded-lg bg-bauer-600 hover:bg-bauer-500 text-sm font-semibold text-white transition text-left flex items-center justify-between">
+          <span>Download Active Drawer SVG</span>
+          <span class="text-xs font-mono opacity-80">.svg</span>
+        </button>
+        <button id="btn-dl-svg-all" type="button"
+          class="w-full py-2.5 px-4 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-semibold text-zinc-100 transition text-left flex items-center justify-between">
+          <span>Download All Drawers Combined SVG</span>
+          <span class="text-xs font-mono text-zinc-400">.svg</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-zinc-100 mb-2">Reset Stack &amp; Tools?</h3>
+      <p class="text-xs text-zinc-400 mb-4">
+        This clears all tools and restores the default starter stack (1 Bauer Rolling Base + 1 Bauer 2-Drawer Box, empty).
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close="modal-reset"
+          class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
+          Cancel
+        </button>
+        <button id="btn-confirm-reset" type="button"
+          class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition">
+          Reset Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-100 shadow-xl"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      const STORAGE_KEY = 'bauer_stack_planner_v2';
+      const STACK_WEIGHT_LIMIT = 160; // Bauer Rolling Base (SKU 71046) max stack limit
+      const HANDLE_MAX_HEIGHT = 41;   // Bauer Rolling Handle height
+
+      /** Official Harbor Freight Bauer Modular Presets */
+      const BAUER_PRESETS = [
+        {
+          key: '2drawer',
+          name: 'Bauer 2-Drawer Toolbox',
+          sku: 'SKU 71125',
+          extHeight: 11.5,
+          emptyWeight: 18.36,
+          boxToolLimit: 50,
+          desc: '2 Drawers • 17.5"×11.0"×3.25" each • 25 lb/drawer',
+          accent: '#dc2626',
+          createDrawers: () => [
+            { id: uid('drw'), name: 'Drawer A (Top)', width: 17.5, depth: 11.0, height: 3.25, maxWeight: 25, tools: [] },
+            { id: uid('drw'), name: 'Drawer B (Bottom)', width: 17.5, depth: 11.0, height: 3.25, maxWeight: 25, tools: [] },
+          ],
+        },
+        {
+          key: 'small',
+          name: 'Bauer Small Modular Toolbox',
+          sku: 'SKU 58510',
+          extHeight: 7.25,
+          emptyWeight: 9.1,
+          boxToolLimit: 25,
+          desc: '1 Compartment • 18.5"×12.0"×5.5" • 25 lb limit',
+          accent: '#b91c1c',
+          createDrawers: () => [
+            { id: uid('drw'), name: 'Main Compartment', width: 18.5, depth: 12.0, height: 5.5, maxWeight: 25, tools: [] },
+          ],
+        },
+        {
+          key: 'large',
+          name: 'Bauer Large Modular Toolbox',
+          sku: 'SKU 58511',
+          extHeight: 12.5,
+          emptyWeight: 10.2,
+          boxToolLimit: 50,
+          desc: '1 Deep Bin • 19.0"×11.5"×10.5" • 50 lb limit',
+          accent: '#991b1b',
+          createDrawers: () => [
+            { id: uid('drw'), name: 'Deep Compartment', width: 19.0, depth: 11.5, height: 10.5, maxWeight: 50, tools: [] },
+          ],
+        },
+        {
+          key: 'organizer',
+          name: 'Bauer Modular Organizer',
+          sku: 'SKU 58513',
+          extHeight: 4.5,
+          emptyWeight: 7.0,
+          boxToolLimit: 25,
+          desc: '1 Shallow Tray • 18.5"×12.0"×3.5" • 25 lb limit',
+          accent: '#ea580c',
+          createDrawers: () => [
+            { id: uid('drw'), name: 'Organizer Tray', width: 18.5, depth: 12.0, height: 3.5, maxWeight: 25, tools: [] },
+          ],
+        },
+        {
+          key: 'rolling',
+          name: 'Bauer Rolling Base',
+          sku: 'SKU 71046',
+          extHeight: 20.0,
+          emptyWeight: 20.56,
+          boxToolLimit: 60,
+          desc: 'Rolling Bin • 18.0"×12.5"×13.5" • 60 lb / 160 lb stack',
+          accent: '#7f1d1d',
+          createDrawers: () => [
+            { id: uid('drw'), name: 'Rolling Base Bin', width: 18.0, depth: 12.5, height: 13.5, maxWeight: 60, tools: [] },
+          ],
+        },
+      ];
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function createModuleFromPreset(presetKey) {
+        const p = BAUER_PRESETS.find((x) => x.key === presetKey);
+        return {
+          id: uid('mod'),
+          name: p.name,
+          sku: p.sku,
+          extHeight: p.extHeight,
+          emptyWeight: p.emptyWeight,
+          boxToolLimit: p.boxToolLimit,
+          accent: p.accent,
+          drawers: p.createDrawers(),
+        };
+      }
+
+      /** Default starter stack: Bottom Rolling Base + Top 2-Drawer Box (0 tools) */
+      function getDefaultState() {
+        const base = createModuleFromPreset('rolling');
+        const twoDrawer = createModuleFromPreset('2drawer');
+        return {
+          snap: 0.25,
+          // modules array is ordered BOTTOM (index 0) to TOP (last index)
+          modules: [base, twoDrawer],
+          activeDrawerId: twoDrawer.drawers[0].id,
+        };
+      }
+      let loadedFromHash = false;
+      let state = loadState();
+      let selectedToolId = null;
+      let pxPerInch = 34;
+
+      const els = {
+        stackModuleCount: document.getElementById('stack-module-count'),
+        stackHeightVal: document.getElementById('stack-height-val'),
+        stackHeightBar: document.getElementById('stack-height-bar'),
+        stackHeightNote: document.getElementById('stack-height-note'),
+        stackWeightVal: document.getElementById('stack-weight-val'),
+        stackWeightBar: document.getElementById('stack-weight-bar'),
+        stackWeightNote: document.getElementById('stack-weight-note'),
+        sideViewStage: document.getElementById('side-view-stage'),
+        handleRefLine: document.getElementById('handle-ref-line'),
+        sideViewModules: document.getElementById('side-view-modules'),
+        moduleList: document.getElementById('module-list'),
+        // Stats & Canvas
+        statModuleLabel: document.getElementById('stat-module-label'),
+        statName: document.getElementById('stat-name'),
+        statDims: document.getElementById('stat-dims'),
+        statArea: document.getElementById('stat-area'),
+        statWeight: document.getElementById('stat-weight'),
+        statWarnBadge: document.getElementById('stat-warning-badge'),
+        statWarnText: document.getElementById('stat-warning-text'),
+        warningsPanel: document.getElementById('warnings-panel'),
+        warningsList: document.getElementById('warnings-list'),
+        canvasViewport: document.getElementById('canvas-viewport'),
+        blueprintWrapper: document.getElementById('blueprint-wrapper'),
+        rulerTop: document.getElementById('ruler-top'),
+        rulerLeft: document.getElementById('ruler-left'),
+        drawerSurface: document.getElementById('drawer-surface'),
+        emptyHint: document.getElementById('empty-hint'),
+        toolsLayer: document.getElementById('tools-layer'),
+        scaleReadout: document.getElementById('scale-readout'),
+        // Add Tool
+        addForm: document.getElementById('add-tool-form'),
+        addName: document.getElementById('add-name'),
+        addW: document.getElementById('add-w'),
+        addH: document.getElementById('add-h'),
+        addZ: document.getElementById('add-z'),
+        addWeight: document.getElementById('add-weight'),
+        addCategory: document.getElementById('add-category'),
+        addColor: document.getElementById('add-color'),
+        // Inspector
+        inspStatus: document.getElementById('inspector-status'),
+        inspEmpty: document.getElementById('inspector-empty'),
+        inspFields: document.getElementById('inspector-fields'),
+        inspName: document.getElementById('insp-name'),
+        inspX: document.getElementById('insp-x'),
+        inspY: document.getElementById('insp-y'),
+        inspW: document.getElementById('insp-w'),
+        inspH: document.getElementById('insp-h'),
+        inspZ: document.getElementById('insp-z'),
+        inspWeight: document.getElementById('insp-weight'),
+        inspColor: document.getElementById('insp-color'),
+        inspMove: document.getElementById('insp-move'),
+        // Modals
+        modalAddModule: document.getElementById('modal-add-module'),
+        presetGrid: document.getElementById('preset-grid'),
+        customModuleForm: document.getElementById('custom-module-form'),
+        modalDrawer: document.getElementById('modal-drawer'),
+        drawerForm: document.getElementById('drawer-form'),
+        dfName: document.getElementById('df-name'),
+        dfW: document.getElementById('df-w'),
+        dfD: document.getElementById('df-d'),
+        dfH: document.getElementById('df-h'),
+        dfWt: document.getElementById('df-wt'),
+        modalJson: document.getElementById('modal-json'),
+        jsonTextarea: document.getElementById('json-textarea'),
+        jsonError: document.getElementById('json-error'),
+        modalSvg: document.getElementById('modal-svg'),
+        modalReset: document.getElementById('modal-reset'),
+        toast: document.getElementById('toast'),
+      };
+
+      /* ==================== STATE HELPERS ==================== */
+      function validateState(parsed) {
+        return Boolean(
+          parsed &&
+          Array.isArray(parsed.modules) &&
+          parsed.modules.length > 0 &&
+          parsed.modules.every((m) => m && Array.isArray(m.drawers) && m.drawers.length > 0)
+        );
+      }
+
+      /** UTF-8 safe Base64URL encoding for URL hash sharing */
+      function encodeStateToHash(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      /** UTF-8 safe Base64URL decoding from URL hash */
+      function decodeStateFromHash(encoded) {
+        let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      }
+
+      function loadState() {
+        // 1. Check URL hash (#layout=...) first for shared/bookmarked layouts
+        try {
+          const hash = window.location.hash || '';
+          if (hash.startsWith('#layout=')) {
+            const encoded = hash.slice('#layout='.length);
+            if (encoded) {
+              const parsedHash = decodeStateFromHash(encoded);
+              if (validateState(parsedHash)) {
+                loadedFromHash = true;
+                return parsedHash;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Failed to decode layout from URL hash:', err);
+        }
+
+        // 2. Fall back to localStorage
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!validateState(parsed)) {
+            return getDefaultState();
+          }
+          return parsed;
+        } catch (err) {
+          console.error('Failed to load state:', err);
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      function getAllDrawersFlat() {
+        const list = [];
+        state.modules.forEach((m) => {
+          m.drawers.forEach((d) => list.push({ module: m, drawer: d }));
+        });
+        return list;
+      }
+
+      function getActiveContext() {
+        const all = getAllDrawersFlat();
+        let found = all.find((x) => x.drawer.id === state.activeDrawerId);
+        if (!found && all.length > 0) {
+          found = all[all.length - 1];
+          state.activeDrawerId = found.drawer.id;
+        }
+        return found;
+      }
+
+      function getSelectedTool() {
+        if (!selectedToolId) return null;
+        const ctx = getActiveContext();
+        return ctx ? ctx.drawer.tools.find((t) => t.id === selectedToolId) || null : null;
+      }
+
+      function snapVal(val) {
+        const s = state.snap;
+        if (!s || s <= 0) return Math.round(val * 100) / 100;
+        return Math.round(val / s) * s;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2400);
+      }
+
+      /* ==================== COLLISION, BOUNDS & Z-CLEARANCE ==================== */
+      function getToolIssues(drawer) {
+        const issues = new Map(); // toolId -> { oob, overlap, tooTall }
+        const eps = 0.001;
+        for (let i = 0; i < drawer.tools.length; i++) {
+          const a = drawer.tools[i];
+          const oob =
+            a.x < -eps ||
+            a.y < -eps ||
+            a.x + a.w > drawer.width + eps ||
+            a.y + a.h > drawer.depth + eps;
+          const tooTall = (parseFloat(a.z) || 0) > drawer.height + eps;
+          let overlap = false;
+          for (let j = 0; j < drawer.tools.length; j++) {
+            if (i === j) continue;
+            const b = drawer.tools[j];
+            if (
+              a.x < b.x + b.w - eps &&
+              a.x + a.w > b.x + eps &&
+              a.y < b.y + b.h - eps &&
+              a.y + a.h > b.y + eps
+            ) {
+              overlap = true;
+              break;
+            }
+          }
+          if (oob || overlap || tooTall) {
+            issues.set(a.id, { oob, overlap, tooTall });
+          }
+        }
+        return issues;
+      }
+
+      /* ==================== RENDERING ==================== */
+      function renderStackSummary() {
+        let totalHeight = 0;
+        let totalEmptyWt = 0;
+        let totalToolWt = 0;
+        let totalDrawers = 0;
+
+        state.modules.forEach((m) => {
+          totalHeight += parseFloat(m.extHeight) || 0;
+          totalEmptyWt += parseFloat(m.emptyWeight) || 0;
+          m.drawers.forEach((d) => {
+            totalDrawers++;
+            totalToolWt += d.tools.reduce((s, t) => s + (parseFloat(t.weight) || 0), 0);
+          });
+        });
+
+        const totalWeight = totalEmptyWt + totalToolWt;
+        els.stackModuleCount.textContent = `${state.modules.length} BOX${state.modules.length !== 1 ? 'ES' : ''} / ${totalDrawers} DRW`;
+
+        // Height Bar
+        els.stackHeightVal.textContent = `${totalHeight.toFixed(1)}"`;
+        const hPct = Math.min(100, (totalHeight / 60) * 100);
+        els.stackHeightBar.style.width = `${hPct}%`;
+        if (totalHeight > 50) {
+          els.stackHeightBar.className = 'h-full bg-red-500 transition-all duration-200';
+          els.stackHeightVal.className = 'font-mono font-semibold text-red-400';
+          els.stackHeightNote.textContent = '⚠ Over 50" — Top-heavy stack! Consider splitting.';
+          els.stackHeightNote.className = 'text-[10px] font-mono text-red-400 mt-1';
+        } else if (totalHeight > HANDLE_MAX_HEIGHT) {
+          els.stackHeightBar.className = 'h-full bg-amber-500 transition-all duration-200';
+          els.stackHeightVal.className = 'font-mono font-semibold text-amber-400';
+          els.stackHeightNote.textContent = '⚠ Exceeds 41" Bauer rolling handle height.';
+          els.stackHeightNote.className = 'text-[10px] font-mono text-amber-400 mt-1';
+        } else {
+          els.stackHeightBar.className = 'h-full bg-emerald-500 transition-all duration-200';
+          els.stackHeightVal.className = 'font-mono font-semibold text-emerald-400';
+          els.stackHeightNote.textContent = 'Handle max: 41.0" • Top-heavy: 50.0"+';
+          els.stackHeightNote.className = 'text-[10px] font-mono text-zinc-500 mt-1';
+        }
+
+        // Weight Bar
+        els.stackWeightVal.textContent = `${totalWeight.toFixed(1)} / ${STACK_WEIGHT_LIMIT} lb`;
+        const wPct = Math.min(100, (totalWeight / STACK_WEIGHT_LIMIT) * 100);
+        els.stackWeightBar.style.width = `${wPct}%`;
+        if (totalWeight > STACK_WEIGHT_LIMIT) {
+          els.stackWeightBar.className = 'h-full bg-red-500 transition-all duration-200';
+          els.stackWeightVal.className = 'font-mono font-semibold text-red-400';
+          els.stackWeightNote.textContent = `⚠ Over 160 lb stack limit! (Boxes: ${totalEmptyWt.toFixed(1)} lb, Tools: ${totalToolWt.toFixed(1)} lb)`;
+          els.stackWeightNote.className = 'text-[10px] font-mono text-red-400 mt-1';
+        } else if (totalWeight > STACK_WEIGHT_LIMIT * 0.85) {
+          els.stackWeightBar.className = 'h-full bg-amber-500 transition-all duration-200';
+          els.stackWeightVal.className = 'font-mono font-semibold text-amber-400';
+          els.stackWeightNote.textContent = `Approaching 160 lb limit (Boxes: ${totalEmptyWt.toFixed(1)} lb, Tools: ${totalToolWt.toFixed(1)} lb)`;
+          els.stackWeightNote.className = 'text-[10px] font-mono text-amber-400 mt-1';
+        } else {
+          els.stackWeightBar.className = 'h-full bg-emerald-500 transition-all duration-200';
+          els.stackWeightVal.className = 'font-mono font-semibold text-zinc-100';
+          els.stackWeightNote.textContent = `Boxes: ${totalEmptyWt.toFixed(1)} lb + Tools: ${totalToolWt.toFixed(1)} lb`;
+          els.stackWeightNote.className = 'text-[10px] font-mono text-zinc-500 mt-1';
+        }
+
+        // Side-View Visualizer (proportional to exterior height)
+        const scalePxPerIn = Math.min(3.8, 175 / Math.max(46, totalHeight + 4));
+        const refBottomPx = 12 + HANDLE_MAX_HEIGHT * scalePxPerIn;
+        els.handleRefLine.style.bottom = `${refBottomPx}px`;
+
+        els.sideViewModules.innerHTML = '';
+        // Render from TOP of stack down to BOTTOM
+        [...state.modules].reverse().forEach((mod) => {
+          const isModActive = mod.drawers.some((d) => d.id === state.activeDrawerId);
+          const hPx = Math.max(22, Math.round(mod.extHeight * scalePxPerIn));
+          const box = document.createElement('button');
+          box.type = 'button';
+          box.style.height = `${hPx}px`;
+          box.className = `w-full rounded-md border px-2 flex items-center justify-between text-left transition ${
+            isModActive
+              ? 'bg-bauer-600/30 border-bauer-500 text-white shadow-sm shadow-bauer-600/30'
+              : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-zinc-500'
+          }`;
+          box.innerHTML = `
+            <span class="text-[10px] font-semibold truncate pr-1">${escapeHtml(mod.name.replace('Bauer ', ''))}</span>
+            <span class="text-[9px] font-mono text-zinc-400 shrink-0">${mod.extHeight}"</span>
+          `;
+          box.addEventListener('click', () => {
+            state.activeDrawerId = mod.drawers[0].id;
+            selectedToolId = null;
+            saveState();
+            renderAll();
+          });
+          els.sideViewModules.appendChild(box);
+        });
+      }
+
+      function renderModuleList() {
+        els.moduleList.innerHTML = '';
+        // Display TOP-to-BOTTOM so Up/Down matches visual stack
+        for (let i = state.modules.length - 1; i >= 0; i--) {
+          const mod = state.modules[i];
+          const modToolWt = mod.drawers.reduce(
+            (s, d) => s + d.tools.reduce((ts, t) => ts + (parseFloat(t.weight) || 0), 0),
+            0
+          );
+
+          const card = document.createElement('div');
+          card.className = 'bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 space-y-2';
+
+          // Module Header + Reorder/Dup/Del
+          const header = document.createElement('div');
+          header.className = 'flex items-start justify-between gap-2';
+          header.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-zinc-100 truncate">${escapeHtml(mod.name)}</div>
+              <div class="text-[10px] font-mono text-zinc-500">${escapeHtml(mod.sku || 'Custom')} &bull; ${mod.extHeight}" H &bull; ${(mod.emptyWeight + modToolWt).toFixed(1)} lb</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-act="up" title="Move Up in Stack" ${i === state.modules.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 border border-zinc-800 text-[10px] text-zinc-300">&uarr;</button>
+              <button data-act="down" title="Move Down in Stack" ${i === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 border border-zinc-800 text-[10px] text-zinc-300">&darr;</button>
+              <button data-act="dup" title="Duplicate Module" class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[10px] text-zinc-300">+</button>
+              <button data-act="del" title="Delete Module" ${state.modules.length <= 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-red-950 disabled:opacity-30 border border-zinc-800 hover:border-red-800 text-[10px] text-red-400">&times;</button>
+            </div>
+          `;
+
+          header.querySelector('[data-act="up"]').addEventListener('click', () => moveModule(i, 1));
+          header.querySelector('[data-act="down"]').addEventListener('click', () => moveModule(i, -1));
+          header.querySelector('[data-act="dup"]').addEventListener('click', () => duplicateModule(i));
+          header.querySelector('[data-act="del"]').addEventListener('click', () => deleteModule(i));
+          card.appendChild(header);
+
+          // Drawers inside module
+          const drwWrap = document.createElement('div');
+          drwWrap.className = 'space-y-1';
+          mod.drawers.forEach((d) => {
+            const active = d.id === state.activeDrawerId;
+            const dWt = d.tools.reduce((s, t) => s + (parseFloat(t.weight) || 0), 0);
+            const wtPct = Math.min(100, (dWt / d.maxWeight) * 100);
+            const issues = getToolIssues(d);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `w-full px-2.5 py-1.5 rounded-md border text-left transition ${
+              active
+                ? 'bg-bauer-600/15 border-bauer-600 text-zinc-100'
+                : 'bg-zinc-900/80 border-zinc-800/80 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+            }`;
+            btn.innerHTML = `
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-medium truncate">${escapeHtml(d.name)}</span>
+                <span class="font-mono text-[10px] shrink-0 ml-1 ${issues.size > 0 ? 'text-red-400' : 'text-zinc-400'}">
+                  ${issues.size > 0 ? '&#9888; ' : ''}${d.tools.length}t &bull; ${dWt.toFixed(1)}/${d.maxWeight}lb
+                </span>
+              </div>
+              <div class="w-full h-1 bg-zinc-950 rounded-full overflow-hidden mt-1">
+                <div style="width:${wtPct}%" class="h-full ${dWt > d.maxWeight ? 'bg-red-500' : 'bg-bauer-500/80'}"></div>
+              </div>
+            `;
+            btn.addEventListener('click', () => {
+              state.activeDrawerId = d.id;
+              selectedToolId = null;
+              saveState();
+              renderAll();
+            });
+            drwWrap.appendChild(btn);
+          });
+          card.appendChild(drwWrap);
+          els.moduleList.appendChild(card);
+        }
+      }
+
+      function renderSnapButtons() {
+        document.querySelectorAll('.snap-btn').forEach((btn) => {
+          const val = parseFloat(btn.dataset.snap);
+          const active = val === state.snap;
+          btn.className = `snap-btn px-2 py-1 rounded-md transition ${
+            active ? 'bg-bauer-600 text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+          }`;
+        });
+      }
+
+      function renderStatsAndWarnings(ctx, issues) {
+        const { module: mod, drawer: d } = ctx;
+        const drawerArea = d.width * d.depth;
+        const usedArea = d.tools.reduce((sum, t) => sum + t.w * t.h, 0);
+        const pct = drawerArea > 0 ? Math.min(999, Math.round((usedArea / drawerArea) * 100)) : 0;
+        const totalWt = d.tools.reduce((sum, t) => sum + (parseFloat(t.weight) || 0), 0);
+        const overWt = totalWt > d.maxWeight;
+
+        els.statModuleLabel.textContent = `${mod.name} (${mod.sku || 'Custom'})`;
+        els.statName.textContent = d.name;
+        els.statDims.textContent = `${d.width.toFixed(1)}" × ${d.depth.toFixed(1)}" × ${d.height.toFixed(2)}"`;
+        els.statArea.textContent = `${pct}% (${d.tools.length} tools)`;
+        els.statWeight.textContent = `${totalWt.toFixed(1)} / ${d.maxWeight} lb`;
+        els.statWeight.className = `text-xs sm:text-sm font-mono font-semibold ${
+          overWt ? 'text-red-400' : 'text-zinc-200'
+        }`;
+
+        const warnMsgs = [];
+        let tallCount = 0;
+        let fitCount = 0;
+        d.tools.forEach((t) => {
+          const iss = issues.get(t.id);
+          if (!iss) return;
+          if (iss.tooTall) {
+            tallCount++;
+            warnMsgs.push(`"${t.name}" is TOO TALL (${t.z}" > ${d.height}" clearance)`);
+          }
+          if (iss.oob) {
+            fitCount++;
+            warnMsgs.push(`"${t.name}" extends outside drawer bounds`);
+          }
+          if (iss.overlap) {
+            fitCount++;
+            warnMsgs.push(`"${t.name}" overlaps another tool`);
+          }
+        });
+        if (overWt) {
+          warnMsgs.push(`Drawer weight (${totalWt.toFixed(1)} lb) exceeds ${d.maxWeight} lb limit`);
+        }
+
+        if (warnMsgs.length > 0) {
+          const summary = [];
+          if (tallCount > 0) summary.push(`${tallCount} TOO TALL`);
+          if (fitCount > 0) summary.push(`${fitCount} Fit`);
+          if (overWt) summary.push('Overweight');
+          els.statWarnBadge.classList.remove('hidden');
+          els.statWarnText.textContent = summary.join(' • ');
+          els.warningsPanel.classList.remove('hidden');
+          els.warningsList.innerHTML = warnMsgs.map((m) => `<li>${escapeHtml(m)}</li>`).join('');
+        } else {
+          els.statWarnBadge.classList.add('hidden');
+          els.warningsPanel.classList.add('hidden');
+        }
+      }
+
+      function computeScale(d) {
+        const availW = Math.max(260, els.canvasViewport.clientWidth - 44);
+        const maxH = Math.max(240, Math.min(480, window.innerHeight * 0.48));
+        const scaleW = availW / d.width;
+        const scaleH = maxH / d.depth;
+        pxPerInch = Math.max(14, Math.min(48, Math.floor(Math.min(scaleW, scaleH))));
+      }
+
+      function renderCanvas(ctx, issues) {
+        const d = ctx.drawer;
+        computeScale(d);
+        const wPx = Math.round(d.width * pxPerInch);
+        const hPx = Math.round(d.depth * pxPerInch);
+        const rulerSize = 28;
+
+        els.blueprintWrapper.style.width = `${wPx + rulerSize}px`;
+        els.blueprintWrapper.style.height = `${hPx + rulerSize}px`;
+        els.rulerTop.style.width = `${wPx}px`;
+        els.rulerLeft.style.height = `${hPx}px`;
+
+        els.drawerSurface.style.width = `${wPx}px`;
+        els.drawerSurface.style.height = `${hPx}px`;
+        els.drawerSurface.style.backgroundSize = `${pxPerInch}px ${pxPerInch}px, ${pxPerInch}px ${pxPerInch}px, ${pxPerInch / 4}px ${pxPerInch / 4}px, ${pxPerInch / 4}px ${pxPerInch / 4}px`;
+
+        els.scaleReadout.textContent = `Scale: ${pxPerInch}px = 1.0" • Z-Clearance: ${d.height}"`;
+        els.emptyHint.classList.toggle('hidden', d.tools.length > 0);
+
+        // Top Ruler
+        let topHtml = '';
+        for (let i = 0; i <= Math.floor(d.width); i++) {
+          topHtml += `<div style="left:${i * pxPerInch}px" class="absolute bottom-0 h-3 border-l border-zinc-600">
+            <span class="absolute -top-3.5 left-1 text-[9px] font-mono text-zinc-400">${i}</span>
+          </div>`;
+          if (i + 0.5 < d.width) {
+            topHtml += `<div style="left:${(i + 0.5) * pxPerInch}px" class="absolute bottom-0 h-1.5 border-l border-zinc-700"></div>`;
+          }
+        }
+        els.rulerTop.innerHTML = topHtml;
+
+        // Left Ruler
+        let leftHtml = '';
+        for (let i = 0; i <= Math.floor(d.depth); i++) {
+          leftHtml += `<div style="top:${i * pxPerInch}px" class="absolute right-0 w-3 border-t border-zinc-600">
+            <span class="absolute top-0.5 right-3.5 text-[9px] font-mono text-zinc-400">${i}</span>
+          </div>`;
+          if (i + 0.5 < d.depth) {
+            leftHtml += `<div style="top:${(i + 0.5) * pxPerInch}px" class="absolute right-0 w-1.5 border-t border-zinc-700"></div>`;
+          }
+        }
+        els.rulerLeft.innerHTML = leftHtml;
+
+        // Tools
+        els.toolsLayer.innerHTML = '';
+        d.tools.forEach((tool) => {
+          const isSelected = tool.id === selectedToolId;
+          const issue = issues.get(tool.id);
+
+          const div = document.createElement('div');
+          div.dataset.id = tool.id;
+          div.className = `tool-box absolute rounded-md border border-white/25 flex flex-col items-center justify-center p-1 overflow-hidden cursor-grab active:cursor-grabbing ${
+            isSelected ? 'selected' : ''
+          } ${issue?.tooTall ? 'too-tall' : issue ? 'warning' : ''}`;
+          div.style.left = `${tool.x * pxPerInch}px`;
+          div.style.top = `${tool.y * pxPerInch}px`;
+          div.style.width = `${tool.w * pxPerInch}px`;
+          div.style.height = `${tool.h * pxPerInch}px`;
+          div.style.backgroundColor = hexToRgba(tool.color || '#3f3f46', 0.88);
+
+          const dimsLabel = `${tool.w.toFixed(1)}"×${tool.h.toFixed(1)}" • Z:${(tool.z || 0).toFixed(1)}"`;
+          div.innerHTML = `
+            ${
+              issue?.tooTall
+                ? `<span class="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-red-600 text-[8px] font-mono font-bold text-white leading-tight pointer-events-none">TOO TALL</span>`
+                : issue
+                ? `<span class="absolute top-0.5 right-1 text-[10px] text-amber-300 font-bold leading-none pointer-events-none">&#9888;</span>`
+                : ''
+            }
+            <div class="text-[11px] font-semibold text-white text-center leading-tight truncate w-full px-1 pointer-events-none">${escapeHtml(tool.name)}</div>
+            <div class="text-[9px] font-mono text-white/80 leading-tight truncate pointer-events-none">${dimsLabel}</div>
+            <div class="resize-handle" data-resize="${tool.id}" title="Drag to resize"></div>
+          `;
+
+          div.addEventListener('pointerdown', (e) => handleToolPointerDown(e, tool.id));
+          els.toolsLayer.appendChild(div);
+        });
+      }
+
+      function renderInspector() {
+        const tool = getSelectedTool();
+        if (!tool) {
+          els.inspStatus.textContent = 'NO SELECTION';
+          els.inspEmpty.classList.remove('hidden');
+          els.inspFields.classList.add('hidden');
+          return;
+        }
+        els.inspStatus.textContent = (tool.category || 'SELECTED').toUpperCase();
+        els.inspEmpty.classList.add('hidden');
+        els.inspFields.classList.remove('hidden');
+
+        els.inspName.value = tool.name;
+        els.inspX.value = Number(tool.x.toFixed(2));
+        els.inspY.value = Number(tool.y.toFixed(2));
+        els.inspW.value = Number(tool.w.toFixed(2));
+        els.inspH.value = Number(tool.h.toFixed(2));
+        els.inspZ.value = Number((tool.z || 0).toFixed(2));
+        els.inspWeight.value = tool.weight || 0;
+        els.inspColor.value = tool.color || '#3f3f46';
+
+        // Populate Move-to-Drawer dropdown across all modules
+        els.inspMove.innerHTML = getAllDrawersFlat()
+          .map(
+            ({ module: m, drawer: d }) =>
+              `<option value="${d.id}" ${d.id === state.activeDrawerId ? 'selected' : ''}>${escapeHtml(m.name)} — ${escapeHtml(d.name)}</option>`
+          )
+          .join('');
+      }
+
+      function renderAll() {
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const issues = getToolIssues(ctx.drawer);
+        renderSnapButtons();
+        renderStackSummary();
+        renderModuleList();
+        renderStatsAndWarnings(ctx, issues);
+        renderCanvas(ctx, issues);
+        renderInspector();
+      }
+
+      /* ==================== MODULE MANAGEMENT ==================== */
+      function renderPresetGrid() {
+        els.presetGrid.innerHTML = '';
+        BAUER_PRESETS.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-3 rounded-lg bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 hover:border-bauer-500 text-left transition group';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold text-zinc-100 group-hover:text-bauer-400 transition">${escapeHtml(p.name)}</span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">${p.sku}</span>
+            </div>
+            <div class="text-[11px] text-zinc-400">${escapeHtml(p.desc)}</div>
+            <div class="text-[10px] font-mono text-zinc-500 mt-1">Ext Height: ${p.extHeight}" &bull; Empty: ${p.emptyWeight} lb</div>
+          `;
+          btn.addEventListener('click', () => {
+            const mod = createModuleFromPreset(p.key);
+            state.modules.push(mod);
+            state.activeDrawerId = mod.drawers[0].id;
+            selectedToolId = null;
+            saveState();
+            renderAll();
+            showToast(`Added ${p.name} to stack`);
+          });
+          els.presetGrid.appendChild(btn);
+        });
+      }
+
+      function moveModule(index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= state.modules.length) return;
+        const [mod] = state.modules.splice(index, 1);
+        state.modules.splice(target, 0, mod);
+        saveState();
+        renderAll();
+      }
+
+      function duplicateModule(index) {
+        const orig = state.modules[index];
+        const copy = {
+          ...orig,
+          id: uid('mod'),
+          drawers: orig.drawers.map((d) => ({
+            ...d,
+            id: uid('drw'),
+            tools: d.tools.map((t) => ({ ...t, id: uid('tool') })),
+          })),
+        };
+        state.modules.splice(index + 1, 0, copy);
+        state.activeDrawerId = copy.drawers[0].id;
+        selectedToolId = null;
+        saveState();
+        renderAll();
+        showToast(`Duplicated ${orig.name}`);
+      }
+
+      function deleteModule(index) {
+        if (state.modules.length <= 1) return;
+        const removed = state.modules.splice(index, 1)[0];
+        if (removed.drawers.some((d) => d.id === state.activeDrawerId)) {
+          state.activeDrawerId = state.modules[state.modules.length - 1].drawers[0].id;
+          selectedToolId = null;
+        }
+        saveState();
+        renderAll();
+        showToast(`Removed ${removed.name}`);
+      }
+
+      els.customModuleForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('cm-name').value.trim() || 'Custom Box';
+        const count = Math.max(1, Math.min(4, parseInt(document.getElementById('cm-count').value, 10) || 1));
+        const w = Math.max(4, parseFloat(document.getElementById('cm-w').value) || 17.5);
+        const d = Math.max(4, parseFloat(document.getElementById('cm-d').value) || 11.0);
+        const h = Math.max(0.5, parseFloat(document.getElementById('cm-h').value) || 3.5);
+        const extHeight = Math.max(2, parseFloat(document.getElementById('cm-exth').value) || 8.0);
+        const emptyWeight = Math.max(0, parseFloat(document.getElementById('cm-emptywt').value) || 10.0);
+        const maxWeight = Math.max(1, parseFloat(document.getElementById('cm-maxwt').value) || 25);
+
+        const drawers = [];
+        for (let i = 0; i < count; i++) {
+          drawers.push({
+            id: uid('drw'),
+            name: count === 1 ? 'Main Compartment' : `Drawer ${String.fromCharCode(65 + i)}`,
+            width: w,
+            depth: d,
+            height: h,
+            maxWeight,
+            tools: [],
+          });
+        }
+
+        const mod = {
+          id: uid('mod'),
+          name,
+          sku: 'Custom',
+          extHeight,
+          emptyWeight,
+          boxToolLimit: maxWeight * count,
+          accent: '#52525b',
+          drawers,
+        };
+        state.modules.push(mod);
+        state.activeDrawerId = drawers[0].id;
+        selectedToolId = null;
+        saveState();
+        closeModal(els.modalAddModule);
+        renderAll();
+        showToast(`Added custom module "${name}"`);
+      });
+
+      /* ==================== DRAG & RESIZE ==================== */
+      let dragState = null;
+
+      function handleToolPointerDown(e, toolId) {
+        e.stopPropagation();
+        const isResize = e.target.classList.contains('resize-handle');
+        selectedToolId = toolId;
+        const tool = getSelectedTool();
+        if (!tool) return;
+
+        renderAll();
+        dragState = {
+          mode: isResize ? 'resize' : 'move',
+          toolId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          origX: tool.x,
+          origY: tool.y,
+          origW: tool.w,
+          origH: tool.h,
+        };
+
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('pointerup', handlePointerUp);
+      }
+
+      function handlePointerMove(e) {
+        if (!dragState) return;
+        const tool = getSelectedTool();
+        if (!tool) return;
+
+        const dxIn = (e.clientX - dragState.startClientX) / pxPerInch;
+        const dyIn = (e.clientY - dragState.startClientY) / pxPerInch;
+
+        if (dragState.mode === 'move') {
+          tool.x = snapVal(dragState.origX + dxIn);
+          tool.y = snapVal(dragState.origY + dyIn);
+        } else {
+          tool.w = Math.max(0.5, snapVal(dragState.origW + dxIn));
+          tool.h = Math.max(0.5, snapVal(dragState.origH + dyIn));
+        }
+
+        const ctx = getActiveContext();
+        const issues = getToolIssues(ctx.drawer);
+        renderStatsAndWarnings(ctx, issues);
+        renderCanvas(ctx, issues);
+        renderInspector();
+      }
+
+      function handlePointerUp() {
+        if (!dragState) return;
+        dragState = null;
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        saveState();
+      }
+
+      els.drawerSurface.addEventListener('pointerdown', (e) => {
+        if (e.target === els.drawerSurface || e.target === els.toolsLayer) {
+          selectedToolId = null;
+          renderAll();
+        }
+      });
+
+      /* ==================== TOOL ACTIONS ==================== */
+      els.addCategory.addEventListener('change', () => {
+        const opt = els.addCategory.options[els.addCategory.selectedIndex];
+        if (opt && opt.dataset.color) els.addColor.value = opt.dataset.color;
+      });
+
+      els.addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const d = ctx.drawer;
+        const name = els.addName.value.trim();
+        const w = Math.max(0.5, parseFloat(els.addW.value) || 2);
+        const h = Math.max(0.5, parseFloat(els.addH.value) || 2);
+        const z = Math.max(0.1, parseFloat(els.addZ.value) || 1);
+        const weight = Math.max(0, parseFloat(els.addWeight.value) || 0);
+        const category = els.addCategory.value;
+        const color = els.addColor.value;
+
+        const offset = (d.tools.length % 5) * 0.5;
+        const x = snapVal(Math.min(offset, Math.max(0, d.width - w)));
+        const y = snapVal(Math.min(offset, Math.max(0, d.depth - h)));
+
+        const newTool = { id: uid('tool'), name, x, y, w, h, z, weight, category, color };
+        d.tools.push(newTool);
+        selectedToolId = newTool.id;
+        els.addName.value = '';
+        saveState();
+        renderAll();
+        showToast(z > d.height ? `Added "${name}" (⚠ Too tall for ${d.height}" drawer)` : `Added "${name}"`);
+      });
+
+      function updateSelectedFromInspector() {
+        const tool = getSelectedTool();
+        if (!tool) return;
+        tool.name = els.inspName.value.trim() || 'Tool';
+        tool.x = parseFloat(els.inspX.value) || 0;
+        tool.y = parseFloat(els.inspY.value) || 0;
+        tool.w = Math.max(0.5, parseFloat(els.inspW.value) || 0.5);
+        tool.h = Math.max(0.5, parseFloat(els.inspH.value) || 0.5);
+        tool.z = Math.max(0.1, parseFloat(els.inspZ.value) || 0.1);
+        tool.weight = Math.max(0, parseFloat(els.inspWeight.value) || 0);
+        tool.color = els.inspColor.value;
+        saveState();
+        const ctx = getActiveContext();
+        const issues = getToolIssues(ctx.drawer);
+        renderStackSummary();
+        renderModuleList();
+        renderStatsAndWarnings(ctx, issues);
+        renderCanvas(ctx, issues);
+      }
+
+      [els.inspName, els.inspX, els.inspY, els.inspW, els.inspH, els.inspZ, els.inspWeight, els.inspColor].forEach(
+        (input) => input.addEventListener('input', updateSelectedFromInspector)
+      );
+
+      els.inspMove.addEventListener('change', () => {
+        const targetId = els.inspMove.value;
+        if (targetId === state.activeDrawerId) return;
+        const srcCtx = getActiveContext();
+        const dstCtx = getAllDrawersFlat().find((x) => x.drawer.id === targetId);
+        if (!srcCtx || !dstCtx) return;
+        const idx = srcCtx.drawer.tools.findIndex((t) => t.id === selectedToolId);
+        if (idx === -1) return;
+        const [tool] = srcCtx.drawer.tools.splice(idx, 1);
+        tool.x = Math.min(tool.x, Math.max(0, dstCtx.drawer.width - tool.w));
+        tool.y = Math.min(tool.y, Math.max(0, dstCtx.drawer.depth - tool.h));
+        dstCtx.drawer.tools.push(tool);
+        state.activeDrawerId = dstCtx.drawer.id;
+        saveState();
+        renderAll();
+        showToast(`Moved to ${dstCtx.drawer.name}`);
+      });
+
+      function rotateSelected() {
+        const tool = getSelectedTool();
+        if (!tool) return;
+        const tmp = tool.w;
+        tool.w = tool.h;
+        tool.h = tmp;
+        saveState();
+        renderAll();
+      }
+
+      function deleteSelected() {
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const idx = ctx.drawer.tools.findIndex((t) => t.id === selectedToolId);
+        if (idx === -1) return;
+        ctx.drawer.tools.splice(idx, 1);
+        selectedToolId = null;
+        saveState();
+        renderAll();
+      }
+
+      function duplicateSelected() {
+        const ctx = getActiveContext();
+        const tool = getSelectedTool();
+        if (!ctx || !tool) return;
+        const copy = {
+          ...tool,
+          id: uid('tool'),
+          x: snapVal(tool.x + 0.5),
+          y: snapVal(tool.y + 0.5),
+        };
+        ctx.drawer.tools.push(copy);
+        selectedToolId = copy.id;
+        saveState();
+        renderAll();
+        showToast('Duplicated tool');
+      }
+
+      document.getElementById('insp-rotate').addEventListener('click', rotateSelected);
+      document.getElementById('insp-duplicate').addEventListener('click', duplicateSelected);
+      document.getElementById('insp-delete').addEventListener('click', deleteSelected);
+
+      /* ==================== KEYBOARD SHORTCUTS ==================== */
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (!selectedToolId) return;
+
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          rotateSelected();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          deleteSelected();
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          const tool = getSelectedTool();
+          if (!tool) return;
+          const step = state.snap > 0 ? state.snap : 0.25;
+          if (e.key === 'ArrowLeft') tool.x = snapVal(tool.x - step);
+          if (e.key === 'ArrowRight') tool.x = snapVal(tool.x + step);
+          if (e.key === 'ArrowUp') tool.y = snapVal(tool.y - step);
+          if (e.key === 'ArrowDown') tool.y = snapVal(tool.y + step);
+          saveState();
+          renderAll();
+        }
+      });
+
+      /* ==================== MODALS & SNAP ==================== */
+      document.querySelectorAll('.snap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.snap = parseFloat(btn.dataset.snap);
+          saveState();
+          renderSnapButtons();
+        });
+      });
+
+      function openModal(el) { el.classList.remove('hidden'); }
+      function closeModal(el) { el.classList.add('hidden'); }
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.close);
+          if (target) closeModal(target);
+        });
+      });
+
+      document.getElementById('btn-open-add-module').addEventListener('click', () => openModal(els.modalAddModule));
+      document.getElementById('btn-sidebar-add-module').addEventListener('click', () => openModal(els.modalAddModule));
+
+      document.getElementById('btn-edit-drawer').addEventListener('click', () => {
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const d = ctx.drawer;
+        els.dfName.value = d.name;
+        els.dfW.value = d.width;
+        els.dfD.value = d.depth;
+        els.dfH.value = d.height;
+        els.dfWt.value = d.maxWeight;
+        openModal(els.modalDrawer);
+      });
+
+      els.drawerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const d = ctx.drawer;
+        d.name = els.dfName.value.trim() || d.name;
+        d.width = Math.max(4, parseFloat(els.dfW.value) || d.width);
+        d.depth = Math.max(4, parseFloat(els.dfD.value) || d.depth);
+        d.height = Math.max(0.5, parseFloat(els.dfH.value) || d.height);
+        d.maxWeight = Math.max(1, parseFloat(els.dfWt.value) || d.maxWeight);
+        saveState();
+        closeModal(els.modalDrawer);
+        renderAll();
+        showToast('Drawer dimensions updated');
+      });
+
+      /* ==================== JSON IMPORT / EXPORT ==================== */
+      document.getElementById('btn-edit-json').addEventListener('click', () => {
+        els.jsonTextarea.value = JSON.stringify(state, null, 2);
+        els.jsonError.classList.add('hidden');
+        openModal(els.modalJson);
+      });
+
+      document.getElementById('btn-copy-json').addEventListener('click', () => {
+        els.jsonTextarea.select();
+        document.execCommand('copy');
+        showToast('JSON copied to clipboard');
+      });
+
+      document.getElementById('btn-apply-json').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(els.jsonTextarea.value);
+          if (!validateState(parsed)) {
+            throw new Error('JSON must contain a non-empty "modules" array with drawers.');
+          }
+          state = parsed;
+          selectedToolId = null;
+          saveState();
+          closeModal(els.modalJson);
+          renderAll();
+          showToast('JSON applied successfully');
+        } catch (err) {
+          els.jsonError.textContent = `Invalid JSON: ${err.message}`;
+          els.jsonError.classList.remove('hidden');
+        }
+      });
+
+      // 1-Click Save JSON file download
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        try {
+          const dateStr = new Date().toISOString().slice(0, 10);
+          const filename = `bauer-drawer-layout-${dateStr}.json`;
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`Saved ${filename}`);
+        } catch (err) {
+          console.error('Save JSON failed:', err);
+          showToast('Failed to save JSON file');
+        }
+      });
+
+      // 1-Click Load JSON file picker
+      const inputLoadJson = document.getElementById('input-load-json');
+      document.getElementById('btn-load-json').addEventListener('click', () => {
+        inputLoadJson.value = '';
+        inputLoadJson.click();
+      });
+
+      inputLoadJson.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!validateState(parsed)) {
+              throw new Error('Missing valid modules/drawers structure.');
+            }
+            state = parsed;
+            selectedToolId = null;
+            saveState();
+            renderAll();
+            showToast(`Loaded "${file.name}"`);
+          } catch (err) {
+            console.error('Load JSON failed:', err);
+            showToast(`Invalid JSON file: ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // 1-Click Copy Shareable Link (encodes state into #layout=...)
+      document.getElementById('btn-copy-link').addEventListener('click', () => {
+        try {
+          const encoded = encodeStateToHash(state);
+          const newHash = `#layout=${encoded}`;
+          try {
+            window.history.replaceState(null, '', newHash);
+          } catch (_) {
+            window.location.hash = newHash;
+          }
+          const shareUrl = window.location.href;
+          const tempArea = document.createElement('textarea');
+          tempArea.value = shareUrl;
+          tempArea.setAttribute('readonly', '');
+          tempArea.style.position = 'fixed';
+          tempArea.style.opacity = '0';
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          showToast('Shareable link copied to clipboard!');
+        } catch (err) {
+          console.error('Copy link failed:', err);
+          showToast('Could not copy shareable link');
+        }
+      });
+
+      /* ==================== SVG EXPORT (10 units = 1 inch) ==================== */
+      document.getElementById('btn-export-svg').addEventListener('click', () => openModal(els.modalSvg));
+
+      function buildDrawerSvgGroup(mod, drawer, offsetX, offsetY) {
+        const S = 10;
+        const w = drawer.width * S;
+        const h = drawer.depth * S;
+        let out = `<g transform="translate(${offsetX}, ${offsetY})">`;
+        out += `<text x="0" y="-6" fill="#e4e4e7" font-size="6.5" font-weight="bold">${escapeXml(mod.name)} — ${escapeXml(drawer.name)} (${drawer.width}"×${drawer.depth}"×${drawer.height}"H)</text>`;
+        out += `<rect x="0" y="0" width="${w}" height="${h}" fill="#18181b" stroke="#dc2626" stroke-width="1.2"/>`;
+
+        for (let x = 1; x < drawer.width; x++) {
+          out += `<line x1="${x * S}" y1="0" x2="${x * S}" y2="${h}" stroke="#27272a" stroke-width="0.4"/>`;
+        }
+        for (let y = 1; y < drawer.depth; y++) {
+          out += `<line x1="0" y1="${y * S}" x2="${w}" y2="${y * S}" stroke="#27272a" stroke-width="0.4"/>`;
+        }
+
+        drawer.tools.forEach((t) => {
+          const tx = t.x * S;
+          const ty = t.y * S;
+          const tw = t.w * S;
+          const th = t.h * S;
+          const tooTall = (t.z || 0) > drawer.height;
+          out += `<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="1.5" fill="${escapeXml(t.color || '#3f3f46')}" fill-opacity="0.88" stroke="${tooTall ? '#ef4444' : '#ffffff'}" stroke-dasharray="${tooTall ? '2,1.5' : ''}" stroke-opacity="${tooTall ? '1' : '0.45'}" stroke-width="${tooTall ? '1.1' : '0.6'}"/>`;
+          out += `<text x="${tx + tw / 2}" y="${ty + th / 2 - 1}" fill="#ffffff" font-size="5.2" font-weight="bold" text-anchor="middle" dominant-baseline="central">${escapeXml(t.name)}</text>`;
+          out += `<text x="${tx + tw / 2}" y="${ty + th / 2 + 5.5}" fill="#e4e4e7" font-size="4" text-anchor="middle" dominant-baseline="central">${t.w.toFixed(1)}"×${t.h.toFixed(1)}" Z:${(t.z || 0).toFixed(1)}"${tooTall ? ' (TOO TALL)' : ''}</text>`;
+        });
+
+        out += `</g>`;
+        return out;
+      }
+
+      function downloadSvg(filename, svgContent) {
+        const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btn-dl-svg-active').addEventListener('click', () => {
+        const ctx = getActiveContext();
+        if (!ctx) return;
+        const pad = 15;
+        const vbW = ctx.drawer.width * 10 + pad * 2;
+        const vbH = ctx.drawer.depth * 10 + pad * 2 + 12;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" style="background:#09090b;font-family:monospace;">\n  <!-- SCALE: 10 units = 1 inch -->\n  ${buildDrawerSvgGroup(ctx.module, ctx.drawer, pad, pad + 12)}\n</svg>`;
+        const slug = ctx.drawer.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        downloadSvg(`bauer-${slug}.svg`, svg);
+        closeModal(els.modalSvg);
+        showToast('Exported active drawer SVG');
+      });
+
+      document.getElementById('btn-dl-svg-all').addEventListener('click', () => {
+        const all = getAllDrawersFlat();
+        const pad = 15;
+        const gapX = 20;
+        const gapY = 28;
+        const cols = 2;
+        const maxColW = Math.max(...all.map((x) => x.drawer.width * 10));
+        let curY = pad + 12;
+        let groups = '';
+
+        for (let i = 0; i < all.length; i += cols) {
+          const row = all.slice(i, i + cols);
+          const rowH = Math.max(...row.map((x) => x.drawer.depth * 10));
+          row.forEach((item, cIdx) => {
+            const ox = pad + cIdx * (maxColW + gapX);
+            groups += `  ${buildDrawerSvgGroup(item.module, item.drawer, ox, curY)}\n`;
+          });
+          curY += rowH + gapY;
+        }
+
+        const vbW = pad * 2 + maxColW * Math.min(cols, all.length) + gapX * (Math.min(cols, all.length) - 1);
+        const vbH = curY;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" style="background:#09090b;font-family:monospace;">\n  <!-- SCALE: 10 units = 1 inch -->\n${groups}</svg>`;
+        downloadSvg('bauer-full-stack-blueprint.svg', svg);
+        closeModal(els.modalSvg);
+        showToast('Exported full stack SVG');
+      });
+
+      /* ==================== RESET & UTILS ==================== */
+      document.getElementById('btn-reset').addEventListener('click', () => openModal(els.modalReset));
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = getDefaultState();
+        selectedToolId = null;
+        saveState();
+        closeModal(els.modalReset);
+        renderAll();
+        showToast('Stack reset to default Bauer starter kit');
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeXml(str) {
+        return escapeHtml(str).replace(/'/g, '&apos;');
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return `rgba(63, 63, 70, ${alpha})`;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      window.addEventListener('resize', () => {
+        const ctx = getActiveContext();
+        if (ctx) renderCanvas(ctx, getToolIssues(ctx.drawer));
+      });
+
+      // Initialize
+      renderPresetGrid();
+      renderAll();
+      if (loadedFromHash) {
+        saveState();
+        showToast('Loaded layout from shared link');
+      }
+    })();
+  </script>
+</body>
+</html>
